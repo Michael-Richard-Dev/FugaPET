@@ -1703,9 +1703,9 @@ public partial class PainelInicialForm : Form
         closeWindowLabel.Click += (_, _) => Close();
 
         // Hover mais escuro (igual ao Recebimento de Mercadoria) — visível sobre o laranja do cabeçalho.
-        ConfigureTitleButtonHover(minimizeWindowLabel, Color.FromArgb(160, 55, 5));
-        ConfigureTitleButtonHover(maximizeWindowLabel, Color.FromArgb(160, 55, 5));
-        ConfigureTitleButtonHover(closeWindowLabel, Color.FromArgb(160, 55, 5));
+        // 30/11/2026: o realce dos botoes de janela sai do helper, que deriva a cor do cabecalho.
+        Comum.BarraDeTituloHelper.AplicarRealceDosBotoes(
+            headerBar, minimizeWindowLabel, maximizeWindowLabel, closeWindowLabel);
 
         // Os botões preenchem TODA a altura do cabeçalho (antes 52px em 60px, sobrando uma faixa laranja clara
         // embaixo). Assim o hover escuro vai de cima até encontrar o branco do conteúdo.
@@ -1732,25 +1732,6 @@ public partial class PainelInicialForm : Form
         WindowState = WindowState == FormWindowState.Maximized
             ? FormWindowState.Normal
             : FormWindowState.Maximized;
-    }
-
-    private static void ConfigureTitleButtonHover(Label button, Color hoverColor)
-    {
-        Color normalColor = button.BackColor;
-        Color normalForeColor = button.ForeColor;
-        button.MouseEnter += (_, _) =>
-        {
-            button.BackColor = hoverColor;
-            if (hoverColor == Color.FromArgb(220, 53, 69))
-            {
-                button.ForeColor = Color.White;
-            }
-        };
-        button.MouseLeave += (_, _) =>
-        {
-            button.BackColor = normalColor;
-            button.ForeColor = normalForeColor;
-        };
     }
 
     private void ConfigureFooterDate()
