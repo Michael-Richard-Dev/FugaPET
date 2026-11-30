@@ -95,6 +95,49 @@ public sealed class PermissaoAjustes30NovTests
         Assert.DoesNotContain("sapStatus", designer, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact] // o Clear() apagava a seleção recém-feita, e por isso só "pegava" no segundo clique
+    public void RepovoarALista_PreservaOItemSelecionado()
+    {
+        using ListBox lista = new();
+        lista.Items.AddRange(["CADASTRO", "CONFIGURACAO", "ETIQUETA"]);
+        lista.SelectedIndex = 1;
+
+        // o que a tela fazia antes: limpar e repovoar
+        string? selecionadoAntes = lista.SelectedItem as string;
+        lista.Items.Clear();
+        lista.Items.AddRange(["CADASTRO", "CONFIGURACAO", "ETIQUETA"]);
+
+        Assert.Equal("CONFIGURACAO", selecionadoAntes);
+        Assert.Null(lista.SelectedItem);   // é esta perda que o usuário via como "não selecionou"
+
+        // o que a tela faz agora: restaurar pelo item guardado
+        int indice = lista.Items.IndexOf(selecionadoAntes!);
+        lista.SelectedIndex = indice;
+
+        Assert.Equal("CONFIGURACAO", lista.SelectedItem);
+    }
+
+    [Fact] // lista igual não é repovoada: sem Clear, não há seleção a perder nem piscada
+    public void ListaIgual_NaoERepovoada()
+    {
+        string codigo = SemComentarios(LerTela());
+
+        Assert.Contains("bool listaMudou = _modulosListBox.Items.Count != modulos.Count", codigo, StringComparison.Ordinal);
+        Assert.Contains("if (listaMudou)", codigo, StringComparison.Ordinal);
+    }
+
+    [Fact] // restaurar a seleção dispara o evento de novo; a guarda evita reentrar no filtro
+    public void RestauracaoDaSelecao_NaoReentraNoFiltro()
+    {
+        string codigo = SemComentarios(LerTela());
+
+        Assert.Contains("private bool _repovoandoModulos;", codigo, StringComparison.Ordinal);
+        Assert.Contains("_repovoandoModulos = true;", codigo, StringComparison.Ordinal);
+        Assert.Contains("if (_repovoandoModulos)", codigo, StringComparison.Ordinal);
+        // a bandeira tem de cair mesmo se algo falhar no meio
+        Assert.Contains("finally", codigo, StringComparison.Ordinal);
+    }
+
     private static string SemComentarios(string fonte)
         => string.Join(
             '\n',

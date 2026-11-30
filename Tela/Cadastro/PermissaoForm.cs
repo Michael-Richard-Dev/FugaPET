@@ -1482,10 +1482,40 @@ summaryTipTextLabel.AutoEllipsis = true;
 
             RecarregarComboModulos(modulos);
 
-            _modulosListBox.Items.Clear();
-            foreach (string modulo in modulos)
+            // A LISTA SO E REPOVOADA QUANDO OS MODULOS REALMENTE MUDAM, e a selecao e preservada.
+            // Era daqui que vinha o "so funciona no segundo clique" (relatado em 30/11/2026): clicar
+            // num modulo ajustava o combo do filtro, o combo disparava esta atualizacao, e o
+            // Items.Clear() logo abaixo APAGAVA a selecao recem-feita. O filtro valia — a grade
+            // mostrava "7 de 98" — mas o item ficava sem realce. No segundo clique o combo ja estava
+            // no mesmo valor, nao disparava nada, e por isso a selecao "pegava".
+            string? moduloDaLista = _modulosListBox.SelectedItem as string;
+            bool listaMudou = _modulosListBox.Items.Count != modulos.Count
+                || modulos.Where((m, i) => !string.Equals(m, _modulosListBox.Items[i]?.ToString(), StringComparison.Ordinal)).Any();
+
+            if (listaMudou)
             {
-                _modulosListBox.Items.Add(modulo);
+                _repovoandoModulos = true;
+                try
+                {
+                    _modulosListBox.Items.Clear();
+                    foreach (string modulo in modulos)
+                    {
+                        _modulosListBox.Items.Add(modulo);
+                    }
+
+                    if (moduloDaLista is not null)
+                    {
+                        int indice = _modulosListBox.Items.IndexOf(moduloDaLista);
+                        if (indice >= 0)
+                        {
+                            _modulosListBox.SelectedIndex = indice;
+                        }
+                    }
+                }
+                finally
+                {
+                    _repovoandoModulos = false;
+                }
             }
 
             if (_rodapeListaLabel is not null)
@@ -1986,8 +2016,20 @@ summaryTipTextLabel.AutoEllipsis = true;
         AtualizarWorkspacePermissao();
     }
 
+    /// <summary>
+    /// Verdadeiro enquanto a lista de modulos esta sendo repovoada. Restaurar a selecao dispara
+    /// <see cref="ModulosListBox_SelectedIndexChanged"/> de novo; sem esta guarda, a restauracao
+    /// reentraria no filtro e voltaria para ca.
+    /// </summary>
+    private bool _repovoandoModulos;
+
     private void ModulosListBox_SelectedIndexChanged(object? sender, EventArgs e)
     {
+        if (_repovoandoModulos)
+        {
+            return;
+        }
+
         if (_modulosListBox?.SelectedItem is string modulo && _filtroModuloComboBox is not null)
         {
             int idx = _filtroModuloComboBox.Items.IndexOf(modulo);
