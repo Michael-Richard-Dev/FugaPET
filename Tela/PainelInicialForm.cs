@@ -1204,9 +1204,6 @@ public partial class PainelInicialForm : Form
         // rota pública de "Entrada de Químicos" foi removida — o evento do card oculto não é mais assinado.
         view.EntradaMateriaPrimaRequested += async (_, _) => await OpenProcessoEntradaProdutoAsync(global::FugaPET_Dev.Modelo.Processo.ModoEntradaMaterial.RecebimentoMercadoria);
         view.ProcessoProdutoAcabadoRequested += async (_, _) => await OpenProcessoProdutoAcabadoAsync();
-        view.ProcessoSemiAcabadoRequested += async (_, _) => await OpenProcessoSemiAcabadoAsync();
-        view.ProcessoConsumoMaterialRequested += async (_, _) => await OpenProcessoConsumoMaterialAsync(global::FugaPET_Dev.Modelo.Processo.ModoConsumoMaterial.MateriaPrima);
-        view.ProcessoConsumoQuimicosRequested += async (_, _) => await OpenProcessoConsumoMaterialAsync(global::FugaPET_Dev.Modelo.Processo.ModoConsumoMaterial.Quimico);
         view.ControleApontamentosRequested += async (_, _) => await OpenControleApontamentosAsync();
         view.OrdensAndamentoRequested += async (_, _) => await OpenConsultaOrdemProducaoAsync();
         view.PaletizacaoRequested += async (_, _) => await OpenPaletizacaoAsync();
@@ -1267,30 +1264,6 @@ public partial class PainelInicialForm : Form
 
         Hide();
         form.Show(this);
-    }
-
-    private async Task OpenProcessoSemiAcabadoAsync()
-    {
-        if (!await PermiteAbrirTelaAsync(PermissoesSistema.Modulos.ProcessoProducao, RotinaLeituraProducao, "Produto Semi-Acabado")) return;
-
-        if (!PodeAbrirProcesso())
-        {
-            return;
-        }
-
-        using Processo.ProcessoSemiAcabadoForm form = new();
-        Hide();
-
-        try
-        {
-            form.ShowDialog(this);
-        }
-        finally
-        {
-            Show();
-            Activate();
-            NavigateToProcessoProducao();
-        }
     }
 
     /// <summary>
@@ -1354,34 +1327,6 @@ public partial class PainelInicialForm : Form
             MessageBoxButtons.OK,
             MessageBoxIcon.Warning);
         return false;
-    }
-
-    private async Task OpenProcessoConsumoMaterialAsync(global::FugaPET_Dev.Modelo.Processo.ModoConsumoMaterial modo = global::FugaPET_Dev.Modelo.Processo.ModoConsumoMaterial.MateriaPrima)
-    {
-        string nomeTela = modo == global::FugaPET_Dev.Modelo.Processo.ModoConsumoMaterial.Quimico ? "Consumo de Químicos" : "Consumo de Matéria-Prima";
-        // TODO Permissões:
-        // Quando a matriz de permissões for atualizada, separar acesso/execução de Consumo de Químicos.
-        if (!await PermiteAbrirTelaAsync(PermissoesSistema.Modulos.ProcessoProducao, RotinaLeituraProducao, nomeTela)) return;
-
-        if (!PodeAbrirProcesso())
-        {
-            return;
-        }
-
-        Processo.ProcessoConsumoMaterialForm form = new(modo);
-        // Ao voltar: reexibe, reativa e renavega o painel; Invalidate(true)+Update() forcam o repaint de
-        // TODA a janela (cabecalho + menu lateral + conteudo), evitando o painel "sumindo" ate mover o mouse.
-        form.FormClosed += (_, _) =>
-        {
-            Show();
-            Activate();
-            NavigateToProcessoProducao();
-            Invalidate(true);
-            Update();
-        };
-
-        Hide();
-        form.Show(this);
     }
 
     private async Task OpenConsultaOrdemProducaoAsync()
@@ -1551,44 +1496,7 @@ public partial class PainelInicialForm : Form
             e.Handled = true;
         }
 
-        // GATE 077: a porta removida permanece ausente e os módulos visíveis ocupam F1..F8 sem lacunas.
         if (e.KeyCode == Keys.F2 && _currentContentView == _processoProducaoForm)
-        {
-            if (!await PodeAcessarModuloAsync(PermissoesSistema.Modulos.ProcessoProducao, "Leitura de Produção"))
-            {
-                e.Handled = true;
-                return;
-            }
-
-            await OpenProcessoConsumoMaterialAsync();
-            e.Handled = true;
-        }
-
-        if (e.KeyCode == Keys.F3 && _currentContentView == _processoProducaoForm)
-        {
-            if (!await PodeAcessarModuloAsync(PermissoesSistema.Modulos.ProcessoProducao, "Leitura de Produção"))
-            {
-                e.Handled = true;
-                return;
-            }
-
-            await OpenProcessoConsumoMaterialAsync(global::FugaPET_Dev.Modelo.Processo.ModoConsumoMaterial.Quimico);
-            e.Handled = true;
-        }
-
-        if (e.KeyCode == Keys.F4 && _currentContentView == _processoProducaoForm)
-        {
-            if (!await PodeAcessarModuloAsync(PermissoesSistema.Modulos.ProcessoProducao, "Leitura de Produção"))
-            {
-                e.Handled = true;
-                return;
-            }
-
-            await OpenProcessoSemiAcabadoAsync();
-            e.Handled = true;
-        }
-
-        if (e.KeyCode == Keys.F5 && _currentContentView == _processoProducaoForm)
         {
             if (!await PodeAcessarModuloAsync(PermissoesSistema.Modulos.ProcessoProducao, "Leitura de Produção"))
             {
@@ -1600,7 +1508,7 @@ public partial class PainelInicialForm : Form
             e.Handled = true;
         }
 
-        if (e.KeyCode == Keys.F6 && _currentContentView == _processoProducaoForm)
+        if (e.KeyCode == Keys.F3 && _currentContentView == _processoProducaoForm)
         {
             if (!await PodeAcessarModuloAsync(PermissoesSistema.Modulos.ProcessoProducao, "Leitura de Produção"))
             {
@@ -1612,7 +1520,7 @@ public partial class PainelInicialForm : Form
             e.Handled = true;
         }
 
-        if (e.KeyCode == Keys.F7 && _currentContentView == _processoProducaoForm)
+        if (e.KeyCode == Keys.F4 && _currentContentView == _processoProducaoForm)
         {
             if (!await PodeAcessarModuloAsync(PermissoesSistema.Modulos.ProcessoProducao, "Leitura de Produção"))
             {
@@ -1623,7 +1531,7 @@ public partial class PainelInicialForm : Form
             await OpenControleApontamentosAsync();
             e.Handled = true;
         }
-        if (e.KeyCode == Keys.F8 && _currentContentView == _processoProducaoForm)
+        if (e.KeyCode == Keys.F5 && _currentContentView == _processoProducaoForm)
         {
             if (!await PodeAcessarModuloAsync(PermissoesSistema.Modulos.ProcessoProducao, "Leitura de Produção"))
             {
